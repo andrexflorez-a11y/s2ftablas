@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Juego de Tablas de Multiplicar</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(to bottom right, #a8dadc, #f1faee);
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      color: #1d3557;
+    }
+    h2 {
+      margin-bottom: 10px;
+      font-size: 2em;
+      color: #e63946;
+      text-shadow: 1px 1px 2px #457b9d;
+    }
+    #status {
+      margin: 20px 0;
+      font-size: 1.2em;
+      background: #f1faee;
+      border: 3px solid #457b9d;
+      border-radius: 15px;
+      padding: 10px;
+      display: inline-block;
+    }
+    .pregunta {
+      margin: 15px auto;
+      padding: 15px;
+      width: 60%;
+      background: #fefae0;
+      border: 2px solid #ffb703;
+      border-radius: 20px;
+      font-size: 1.2em;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+    }
+    .pregunta input {
+      width: 70px;
+      margin-left: 10px;
+      padding: 5px;
+      font-size: 1em;
+      border-radius: 8px;
+      border: 2px solid #457b9d;
+      text-align: center;
+    }
+    button {
+      background-color: #06d6a0;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 1em;
+      font-weight: bold;
+      margin-left: 10px;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    button:hover {
+      background-color: #118ab2;
+      transform: scale(1.05);
+    }
+    #finalizar {
+      margin-top: 20px;
+      background-color: #ef476f;
+      font-size: 1.2em;
+      padding: 12px 25px;
+    }
+    #terminar {
+      background-color: #ff9f1c;
+      font-size: 1.1em;
+      padding: 10px 20px;
+    }
+    .resultado {
+      margin-left: 15px;
+      font-weight: bold;
+      color: #1d3557;
+    }
+    .correcto { color: green; }
+    .incorrecto { color: red; }
+
+    /* Modal estilo */
+    #modal, #modalBienvenida {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    #modalContent, #modalBienvenidaContent {
+      background: #fefae0;
+      padding: 30px;
+      border-radius: 20px;
+      text-align: center;
+      width: 60%;
+      box-shadow: 0px 0px 15px rgba(0,0,0,0.3);
+      font-size: 1.3em;
+      color: #073b4c;
+    }
+    #historial {
+      margin-top: 30px;
+      padding: 15px;
+      background: #f1faee;
+      border: 2px dashed #457b9d;
+      border-radius: 15px;
+      text-align: left;
+    }
+    #historial h3 {
+      margin: 0 0 10px 0;
+      color: #e63946;
+    }
+    #historial ul {
+      list-style: none;
+      padding: 0;
+    }
+    #historial li {
+      margin: 5px 0;
+      font-weight: bold;
+    }
+    input {
+      padding: 8px;
+      border-radius: 8px;
+      border: 2px solid #457b9d;
+      font-size: 1em;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>🎲 Juego de Tablas de Multiplicar 🎲</h2>
+  <div id="status">
+    Ciclo: 1 | Puntos: 0
+    <button id="terminar" onclick="terminarJuego()">Terminar el juego</button>
+  </div>
+  <div id="preguntas"></div>
+  <button id="finalizar" onclick="finalizarCiclo()">Finalizar Ciclo</button>
+
+  <!-- Modal Final -->
+  <div id="modal">
+    <div id="modalContent">
+      <p id="mensajeFinal"></p>
+      <button onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Modal Bienvenida -->
+  <div id="modalBienvenida">
+    <div id="modalBienvenidaContent">
+      <h3>👋 ¡Bienvenido al juego!</h3>
+      <p>Por favor, ingresa tu nombre para comenzar:</p>
+      <input type="text" id="nombreJugador" placeholder="Tu nombre">
+      <br><br>
+      <button onclick="iniciarJuego()">Comenzar</button>
+    </div>
+  </div>
+
+  <!-- Historial de juegos -->
+  <div id="historial">
+    <h3>📜 Historial de partidas</h3>
+    <ul id="listaHistorial"></ul>
+  </div>
+
+  <script>
+    let ciclo = 1;
+    let puntos = 0;
+    let correctas = 0;
+    let preguntas = [];
+    let jugador = "Jugador";
+
+    function generarPreguntas() {
+      preguntas = [];
+      const contenedor = document.getElementById('preguntas');
+      contenedor.innerHTML = '';
+      correctas = 0;
+
+      for (let i = 0; i < 10; i++) {
+        let a = Math.floor(Math.random() * 9) + 1;
+        let b = Math.floor(Math.random() * 9) + 1;
+        let id = `resp_${i}`;
+        let resId = `res_${i}`;
+        let pregunta = { a, b, id, resId, respondida: false };
+        preguntas.push(pregunta);
+
+        contenedor.innerHTML += `
+          <div class="pregunta">
+            ${a} x ${b} = <input type="number" id="${id}">
+            <button onclick="guardarRespuesta(${i})">Guardar</button>
+            <span id="${resId}" class="resultado"></span>
+          </div>`;
+      }
+    }
+
+    function guardarRespuesta(indice) {
+      let preg = preguntas[indice];
+      let resultadoElem = document.getElementById(preg.resId);
+      if (preg.respondida) return;
+
+      let valor = document.getElementById(preg.id).value;
+      if (valor === "") {
+        resultadoElem.innerHTML = "⚠️ Ingresa una respuesta.";
+        resultadoElem.className = "resultado incorrecto";
+        return;
+      }
+      if (parseInt(valor) === preg.a * preg.b) {
+        resultadoElem.innerHTML = "✔️ Correcto!";
+        resultadoElem.className = "resultado correcto";
+        correctas++;
+      } else {
+        resultadoElem.innerHTML = `❌ Respuesta correcta: ${preg.a * preg.b}`;
+        resultadoElem.className = "resultado incorrecto";
+      }
+      preg.respondida = true;
+    }
+
+    function finalizarCiclo() {
+      let puntosCiclo = Math.floor(correctas / 2);
+      puntos += puntosCiclo;
+
+      alert(`📊 Ciclo ${ciclo} finalizado.\n✔️ Correctas: ${correctas}/10\n🏆 Puntos ganados: ${puntosCiclo}\n⭐ Total: ${puntos}`);
+
+      if (ciclo < 12) {
+        ciclo++;
+        document.getElementById('status').innerHTML = 
+          `Ciclo: ${ciclo} | Puntos: ${puntos} <button id="terminar" onclick="terminarJuego()">Terminar el juego</button>`;
+        generarPreguntas();
+      } else {
+        alert(`🎯 Completaste los 12 ciclos.\n🏆 Puntuación final: ${puntos}`);
+      }
+    }
+
+    function terminarJuego() {
+      let minutos = puntos * 2;
+      document.getElementById('mensajeFinal').innerHTML = 
+        `⏱️ ¡Muy bien ${jugador}! Has terminado el juego y ganaste <span style="color:#e63946">${minutos} minutos</span> de tiempo en pantalla 🎉`;
+
+      // mostrar modal
+      document.getElementById('modal').style.display = "flex";
+
+      // guardar en historial
+      let li = document.createElement("li");
+      li.innerHTML = `👤 ${jugador} → 🎮 Puntos: ${puntos} → ⏱️ ${minutos} minutos`;
+      document.getElementById('listaHistorial').appendChild(li);
+
+      // reiniciar progreso, mantener historial
+      ciclo = 1;
+      puntos = 0;
+      document.getElementById('status').innerHTML = 
+        `Ciclo: ${ciclo} | Puntos: ${puntos} <button id="terminar" onclick="terminarJuego()">Terminar el juego</button>`;
+      generarPreguntas();
+    }
+
+    function cerrarModal() {
+      document.getElementById('modal').style.display = "none";
+    }
+
+    function iniciarJuego() {
+      let nombre = document.getElementById('nombreJugador').value.trim();
+      if (nombre !== "") {
+        jugador = nombre;
+      }
+      document.getElementById('modalBienvenida').style.display = "none";
+      generarPreguntas();
+    }
+
+    // Mostrar bienvenida al cargar
+    window.onload = () => {
+      document.getElementById('modalBienvenida').style.display = "flex";
+    };
+  </script>
+</body>
+</html>
